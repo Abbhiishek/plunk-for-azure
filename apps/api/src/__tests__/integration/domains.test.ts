@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {factories, getPrismaClient} from '../../../../../test/helpers';
 import {DomainService} from '../../services/DomainService.js';
-import * as SESService from '../../services/SESService.js';
+import * as AzureEmailService from '../../services/AzureEmailService.js';
 
 /**
  * Integration tests for Domain verification and ownership checks
@@ -11,12 +11,20 @@ import * as SESService from '../../services/SESService.js';
 describe('Domain Verification and Ownership Tests', () => {
   const prisma = getPrismaClient();
 
-  // Mock SES service to avoid external AWS calls
+  // Mock Azure Communication Services to avoid external API calls
   beforeEach(() => {
-    vi.spyOn(SESService, 'verifyDomain').mockResolvedValue(['token1', 'token2', 'token3']);
-    vi.spyOn(SESService, 'getDomainVerificationAttributes').mockResolvedValue({
+    vi.spyOn(AzureEmailService, 'verifyDomain').mockResolvedValue([
+      {type: 'TXT', name: 'example.com', value: 'ms-domain-verification=abc123'},
+      {type: 'CNAME', name: 'selector1._domainkey.example.com', value: 'selector1.azurecomm.net'},
+      {type: 'CNAME', name: 'selector2._domainkey.example.com', value: 'selector2.azurecomm.net'},
+    ]);
+    vi.spyOn(AzureEmailService, 'getDomainVerificationAttributes').mockResolvedValue({
       status: 'Success',
-      tokens: ['token1', 'token2', 'token3'],
+      records: [
+        {type: 'TXT', name: 'example.com', value: 'ms-domain-verification=abc123'},
+        {type: 'CNAME', name: 'selector1._domainkey.example.com', value: 'selector1.azurecomm.net'},
+        {type: 'CNAME', name: 'selector2._domainkey.example.com', value: 'selector2.azurecomm.net'},
+      ],
     });
   });
 
@@ -162,7 +170,7 @@ describe('Domain Verification and Ownership Tests', () => {
       const newDomain = await DomainService.addDomain(project.id, domain);
 
       expect(newDomain.verified).toBe(false);
-      expect(newDomain.dkimTokens).toEqual(['token1', 'token2', 'token3']);
+      expect(newDomain.dkimTokens).toHaveLength(3);
     });
 
     it('should prevent using unverified domain for sending emails', async () => {

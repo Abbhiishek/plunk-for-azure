@@ -140,8 +140,9 @@ Required for builds and deployment (see turbo.json and .env.example):
   optional)
 - Azure Blob Storage (optional): `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER`,
   `AZURE_STORAGE_PUBLIC_URL`
-- AWS SES: `AWS_SES_REGION`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `SES_CONFIGURATION_SET`,
-  `SES_CONFIGURATION_SET_NO_TRACKING`
+- Azure Communication Services: `AZURE_COMMUNICATION_CONNECTION_STRING`, `AZURE_SUBSCRIPTION_ID`,
+  `AZURE_RESOURCE_GROUP`, `AZURE_COMMUNICATION_SERVICE_NAME`, `AZURE_EMAIL_SERVICE_NAME`,
+  `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `TRACKING_TOGGLE_ENABLED`
 - OAuth (optional): `GITHUB_OAUTH_CLIENT`, `GITHUB_OAUTH_SECRET`, `GOOGLE_OAUTH_CLIENT`, `GOOGLE_OAUTH_SECRET`
 - Notifications (optional): `NTFY_URL` (ntfy.sh topic URL or self-hosted server for system notifications)
 - Platform Email Notifications (optional): `PLUNK_API_KEY` (enables email notifications to users for critical events like

@@ -137,10 +137,9 @@ export function createJobTester<T = any>(processor: (job: Job<T>) => Promise<any
  */
 export function createServiceMocks() {
   return {
-    // Mock SES (email sending)
-    ses: {
-      sendEmail: vi.fn().mockResolvedValue({ MessageId: 'mock-message-id' }),
-      sendRawEmail: vi.fn().mockResolvedValue({ MessageId: 'mock-message-id' }),
+    // Mock Azure Communication Services (email sending)
+    azureEmail: {
+      sendEmail: vi.fn().mockResolvedValue({ messageId: 'mock-message-id' }),
     },
 
     // Mock Azure Blob Storage (file storage)

@@ -14,7 +14,7 @@ import {NtfyService} from './NtfyService.js';
 import {QueueService} from './QueueService.js';
 import {SegmentService} from './SegmentService.js';
 import {DASHBOARD_URI} from '../app/constants.js';
-import {sendRawEmail} from './SESService.js';
+import {sendEmail} from './AzureEmailService.js';
 
 const BATCH_SIZE = 500; // Number of emails to process per batch (increased for better performance)
 
@@ -604,7 +604,7 @@ export class CampaignService {
     }
 
     // Prepare the email content (no variable replacement for test emails)
-    await sendRawEmail({
+    await sendEmail({
       from: {
         name: campaign.fromName || project.name || 'Plunk',
         email: campaign.from,
@@ -618,7 +618,6 @@ export class CampaignService {
       headers: {
         'X-Plunk-Test': 'true',
       },
-      tracking: false, // Disable tracking for test emails
     });
   }
 

@@ -37,14 +37,19 @@ export const AZURE_STORAGE_CONTAINER = validateEnv('AZURE_STORAGE_CONTAINER', 'u
 export const AZURE_STORAGE_PUBLIC_URL = validateEnv('AZURE_STORAGE_PUBLIC_URL', '');
 export const AZURE_STORAGE_ENABLED = AZURE_STORAGE_CONNECTION_STRING !== '';
 
-// AWS SES (required for email sending)
-export const AWS_SES_REGION = validateEnv('AWS_SES_REGION');
-export const AWS_SES_ACCESS_KEY_ID = validateEnv('AWS_SES_ACCESS_KEY_ID');
-export const AWS_SES_SECRET_ACCESS_KEY = validateEnv('AWS_SES_SECRET_ACCESS_KEY');
+// Azure Communication Services (required for email sending)
+export const AZURE_COMMUNICATION_CONNECTION_STRING = validateEnv('AZURE_COMMUNICATION_CONNECTION_STRING');
+
+// Azure ARM API (required for domain management)
+export const AZURE_SUBSCRIPTION_ID = validateEnv('AZURE_SUBSCRIPTION_ID');
+export const AZURE_RESOURCE_GROUP = validateEnv('AZURE_RESOURCE_GROUP');
+export const AZURE_COMMUNICATION_SERVICE_NAME = validateEnv('AZURE_COMMUNICATION_SERVICE_NAME');
+export const AZURE_EMAIL_SERVICE_NAME = validateEnv('AZURE_EMAIL_SERVICE_NAME');
+export const AZURE_TENANT_ID = validateEnv('AZURE_TENANT_ID');
+export const AZURE_CLIENT_ID = validateEnv('AZURE_CLIENT_ID');
+export const AZURE_CLIENT_SECRET = validateEnv('AZURE_CLIENT_SECRET');
 
 // Email Processing Rate Limit (optional override)
-// If not set, will automatically fetch from AWS SES account quota
-// Set this to override AWS quota (useful for setting lower limits or testing)
 export const EMAIL_RATE_LIMIT_PER_SECOND = process.env.EMAIL_RATE_LIMIT_PER_SECOND
   ? Number(process.env.EMAIL_RATE_LIMIT_PER_SECOND)
   : undefined;
@@ -63,14 +68,9 @@ export const GOOGLE_OAUTH_CLIENT = validateEnv('GOOGLE_OAUTH_CLIENT', '');
 export const GOOGLE_OAUTH_SECRET = validateEnv('GOOGLE_OAUTH_SECRET', '');
 export const GOOGLE_OAUTH_ENABLED = GOOGLE_OAUTH_CLIENT !== '' && GOOGLE_OAUTH_SECRET !== '';
 
-// Email Tracking
-export const SES_CONFIGURATION_SET = validateEnv('SES_CONFIGURATION_SET', 'plunk-configuration-set');
-export const SES_CONFIGURATION_SET_NO_TRACKING = validateEnv(
-  'SES_CONFIGURATION_SET_NO_TRACKING',
-  'plunk-configuration-set-no-tracking',
-);
-// Check if no-tracking configuration set was explicitly provided (not using default)
-export const TRACKING_TOGGLE_ENABLED = process.env.SES_CONFIGURATION_SET_NO_TRACKING !== undefined;
+// Email Tracking (app-level open/click tracking)
+// When true, tracking can be toggled per-project. When false, tracking is always enabled.
+export const TRACKING_TOGGLE_ENABLED = process.env.TRACKING_TOGGLE_ENABLED === 'true';
 
 // SMTP Server Configuration (optional)
 // SMTP server can run with or without a domain (runs without TLS in dev mode)

@@ -33,6 +33,7 @@ import {Oauth} from './controllers/Oauth/index.js';
 import {Projects} from './controllers/Projects.js';
 import {Segments} from './controllers/Segments.js';
 import {Templates} from './controllers/Templates.js';
+import {Tracking} from './controllers/Tracking.js';
 import {Uploads} from './controllers/Uploads.js';
 import {Users} from './controllers/Users.js';
 import {Webhooks} from './controllers/Webhooks.js';
@@ -147,6 +148,7 @@ const server = new (class extends Server {
       new Projects(),
       new Segments(),
       new Templates(),
+      new Tracking(),
       new Uploads(),
       new Webhooks(),
       new Workflows(),
@@ -437,7 +439,7 @@ void prisma.$connect().then(async () => {
   }
 
   // Set up repeatable job for domain verification (BullMQ)
-  // Run every 5 minutes to check domain verification status with AWS SES
+  // Run every 5 minutes to check domain verification status with Azure Communication Services
   await domainVerificationQueue.add(
     'check-domain-verification',
     {},

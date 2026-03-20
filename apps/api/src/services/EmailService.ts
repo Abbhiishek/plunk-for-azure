@@ -11,7 +11,7 @@ import {createTranslatorSync, renderTemplate} from '@plunk/shared';
 import {DomainService} from './DomainService.js';
 import {EventService} from './EventService.js';
 import {QueueService} from './QueueService.js';
-import {sendRawEmail} from './SESService.js';
+import {sendEmail} from './AzureEmailService.js';
 
 interface Attachment {
   filename: string;
@@ -343,8 +343,8 @@ export class EmailService {
       // Determine tracking based on project settings and email type
       const shouldTrack = this.shouldTrackEmail(email.project.tracking, email.sourceType);
 
-      // Send via AWS SES
-      const result = await sendRawEmail({
+      // Send via Azure Communication Services
+      const result = await sendEmail({
         from: {
           name: fromName,
           email: fromEmail,
@@ -357,10 +357,9 @@ export class EmailService {
         reply: email.replyTo || undefined,
         headers: publicHeaders,
         attachments: attachments,
-        tracking: shouldTrack,
       });
 
-      // Mark as sent with SES message ID
+      // Mark as sent with ACS message ID
       await prisma.email.update({
         where: {id: emailId},
         data: {

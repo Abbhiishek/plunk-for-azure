@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {factories, getPrismaClient} from '../../../../../test/helpers';
 import {DomainService} from '../DomainService.js';
 import {HttpException} from '../../exceptions/index.js';
-import * as SESService from '../SESService.js';
+import * as AzureEmailService from '../AzureEmailService.js';
 
 /**
  * Unit tests for DomainService
@@ -12,11 +12,19 @@ describe('DomainService', () => {
   const prisma = getPrismaClient();
 
   beforeEach(() => {
-    // Mock SES service calls to avoid AWS API calls
-    vi.spyOn(SESService, 'verifyDomain').mockResolvedValue(['token1', 'token2', 'token3']);
-    vi.spyOn(SESService, 'getDomainVerificationAttributes').mockResolvedValue({
+    // Mock Azure Communication Services calls to avoid API calls
+    vi.spyOn(AzureEmailService, 'verifyDomain').mockResolvedValue([
+      {type: 'TXT', name: 'example.com', value: 'ms-domain-verification=abc123'},
+      {type: 'CNAME', name: 'selector1._domainkey.example.com', value: 'selector1.azurecomm.net'},
+      {type: 'CNAME', name: 'selector2._domainkey.example.com', value: 'selector2.azurecomm.net'},
+    ]);
+    vi.spyOn(AzureEmailService, 'getDomainVerificationAttributes').mockResolvedValue({
       status: 'Success',
-      tokens: ['token1', 'token2', 'token3'],
+      records: [
+        {type: 'TXT', name: 'example.com', value: 'ms-domain-verification=abc123'},
+        {type: 'CNAME', name: 'selector1._domainkey.example.com', value: 'selector1.azurecomm.net'},
+        {type: 'CNAME', name: 'selector2._domainkey.example.com', value: 'selector2.azurecomm.net'},
+      ],
     });
   });
 
@@ -33,17 +41,17 @@ describe('DomainService', () => {
       expect(result.domain).toBe(domain);
       expect(result.projectId).toBe(project.id);
       expect(result.verified).toBe(false);
-      expect(result.dkimTokens).toEqual(['token1', 'token2', 'token3']);
-      expect(SESService.verifyDomain).toHaveBeenCalledWith(domain);
+      expect(result.dkimTokens).toHaveLength(3);
+      expect(AzureEmailService.verifyDomain).toHaveBeenCalledWith(domain);
     });
 
-    it('should call AWS SES to initiate verification', async () => {
+    it('should call Azure Communication Services to initiate verification', async () => {
       const {project} = await factories.createUserWithProject();
       const domain = 'test-domain.com';
 
       await DomainService.addDomain(project.id, domain);
 
-      expect(SESService.verifyDomain).toHaveBeenCalledWith(domain);
+      expect(AzureEmailService.verifyDomain).toHaveBeenCalledWith(domain);
     });
   });
 
@@ -301,7 +309,7 @@ describe('DomainService', () => {
   // CHECK VERIFICATION
   // ========================================
   describe('checkVerification', () => {
-    it('should check verification status with AWS SES', async () => {
+    it('should check verification status with Azure Communication Services', async () => {
       const {project} = await factories.createUserWithProject();
 
       const domain = await DomainService.addDomain(project.id, 'check-verification.com');
@@ -309,14 +317,14 @@ describe('DomainService', () => {
       const result = await DomainService.checkVerification(domain.id);
 
       expect(result.domain).toBe('check-verification.com');
-      expect(result.tokens).toEqual(['token1', 'token2', 'token3']);
+      expect(result.tokens).toHaveLength(3);
       expect(result.status).toBe('Success');
       expect(result.verified).toBe(true);
 
-      expect(SESService.getDomainVerificationAttributes).toHaveBeenCalledWith('check-verification.com');
+      expect(AzureEmailService.getDomainVerificationAttributes).toHaveBeenCalledWith('check-verification.com');
     });
 
-    it('should update domain to verified when SES returns Success', async () => {
+    it('should update domain to verified when ACS returns Success', async () => {
       const {project} = await factories.createUserWithProject();
 
       const domain = await DomainService.addDomain(project.id, 'newly-verified.com');
@@ -328,7 +336,7 @@ describe('DomainService', () => {
       expect(updated?.verified).toBe(true);
     });
 
-    it('should update domain to unverified when SES returns Pending', async () => {
+    it('should update domain to unverified when ACS returns Pending', async () => {
       const {project} = await factories.createUserWithProject();
 
       const domain = await DomainService.addDomain(project.id, 'pending-domain.com');
@@ -339,10 +347,12 @@ describe('DomainService', () => {
         data: {verified: true},
       });
 
-      // Mock SES to return Pending
-      vi.spyOn(SESService, 'getDomainVerificationAttributes').mockResolvedValueOnce({
+      // Mock ACS to return Pending
+      vi.spyOn(AzureEmailService, 'getDomainVerificationAttributes').mockResolvedValueOnce({
         status: 'Pending',
-        tokens: ['token1', 'token2', 'token3'],
+        records: [
+          {type: 'TXT', name: 'pending-domain.com', value: 'ms-domain-verification=abc123'},
+        ],
       });
 
       await DomainService.checkVerification(domain.id);

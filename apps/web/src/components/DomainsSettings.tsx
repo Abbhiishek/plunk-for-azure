@@ -21,7 +21,6 @@ import {
 } from '@plunk/ui';
 import {AnimatePresence, motion} from 'framer-motion';
 import {Check, CheckCircle2, ChevronDown, Copy, Loader2, RefreshCw, Trash2, XCircle} from 'lucide-react';
-import {useConfig} from '../lib/hooks/useConfig';
 import {useAddDomain, useCheckDomainVerification, useDomains, useRemoveDomain} from '../lib/hooks/useDomains';
 
 interface DomainsSettingsProps {
@@ -33,13 +32,11 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
   const {addDomain} = useAddDomain();
   const {checkVerification} = useCheckDomainVerification();
   const {removeDomain} = useRemoveDomain();
-  const {data: config} = useConfig();
-
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
   const [verificationStatus, setVerificationStatus] = useState<{
-    [key: string]: boolean | string | {tokens: string[] | null; status: string; verified: boolean};
+    [key: string]: boolean | string | {tokens: Array<{type: string; name: string; value: string}> | string[] | null; status: string; verified: boolean};
   }>({});
   const [checkingVerification, setCheckingVerification] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
@@ -217,12 +214,17 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
     id: string;
     verified: boolean;
     dkimTokens: unknown;
-  }): {verified: boolean; tokens: unknown; status: string} => {
+  }): {verified: boolean; tokens: Array<{type: string; name: string; value: string}> | null; status: string} => {
     const status = verificationStatus[domain.id];
     if (status && typeof status === 'object' && 'verified' in status) {
-      return status;
+      return {
+        verified: status.verified,
+        tokens: Array.isArray(status.tokens) ? status.tokens as Array<{type: string; name: string; value: string}> : null,
+        status: status.status,
+      };
     }
-    return {verified: domain.verified, tokens: domain.dkimTokens, status: domain.verified ? 'Success' : 'Pending'};
+    const tokens = Array.isArray(domain.dkimTokens) ? domain.dkimTokens as Array<{type: string; name: string; value: string}> : null;
+    return {verified: domain.verified, tokens, status: domain.verified ? 'Success' : 'Pending'};
   };
 
   return (
@@ -350,7 +352,7 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
                       </div>
                     </div>
 
-                    {Array.isArray(status.tokens) && (status.tokens as string[]).length > 0 && (
+                    {Array.isArray(status.tokens) && status.tokens.length > 0 && (
                       <div className="mt-3">
                         <button
                           onClick={() =>
@@ -371,7 +373,7 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
 
                         {expandedDomains[domain.id] && (
                           <div className="mt-3 space-y-4">
-                            {/* Required DKIM Records for Sending */}
+                            {/* Required DNS Records for Domain Verification */}
                             <div>
                               <div className="flex items-center gap-2 mb-2">
                                 <h4 className="text-xs font-semibold text-neutral-900">Required for Sending</h4>
@@ -381,7 +383,7 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
                               </div>
                               {!status.verified && (
                                 <p className="text-xs text-neutral-600 mb-2">
-                                  Add these DKIM records to verify your domain and send emails. DNS changes can take up
+                                  Add these DNS records to verify your domain and send emails. DNS changes can take up
                                   to 48 hours to propagate.
                                 </p>
                               )}
@@ -402,27 +404,26 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-neutral-200">
-                                    {/* DKIM Records */}
-                                    {status.tokens.map((token: string, index: number) => (
+                                    {status.tokens.map((record, index: number) => (
                                       <tr key={index} className="hover:bg-neutral-50/50">
                                         <td className="py-3 px-3">
-                                          <code className="text-xs font-medium text-neutral-900">CNAME</code>
+                                          <code className="text-xs font-medium text-neutral-900">{record.type}</code>
                                         </td>
                                         <td className="py-3 px-3">
                                           <div className="flex items-center gap-2">
                                             <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              {token}._domainkey.{domain.domain}
+                                              {record.name}
                                             </code>
                                             <Button
                                               variant="ghost"
                                               size="sm"
                                               onClick={() =>
-                                                handleCopyToken(`${token}._domainkey.${domain.domain}`, index + 2000)
+                                                handleCopyToken(record.name, index + 2000)
                                               }
                                               className="shrink-0 h-6 w-6 p-0"
                                             >
                                               {copiedToken ===
-                                              `${token}._domainkey.${domain.domain}-${index + 2000}` ? (
+                                              `${record.name}-${index + 2000}` ? (
                                                 <Check className="h-3 w-3 text-green-600" />
                                               ) : (
                                                 <Copy className="h-3 w-3" />
@@ -433,15 +434,15 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
                                         <td className="py-3 px-3">
                                           <div className="flex items-center gap-2">
                                             <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              {token}.dkim.amazonses.com
+                                              {record.value}
                                             </code>
                                             <Button
                                               variant="ghost"
                                               size="sm"
-                                              onClick={() => handleCopyToken(`${token}.dkim.amazonses.com`, index)}
+                                              onClick={() => handleCopyToken(record.value, index)}
                                               className="shrink-0 h-6 w-6 p-0"
                                             >
-                                              {copiedToken === `${token}.dkim.amazonses.com-${index}` ? (
+                                              {copiedToken === `${record.value}-${index}` ? (
                                                 <Check className="h-3 w-3 text-green-600" />
                                               ) : (
                                                 <Copy className="h-3 w-3" />
@@ -455,224 +456,6 @@ export function DomainsSettings({projectId}: DomainsSettingsProps) {
                                 </table>
                               </div>
                             </div>
-
-                            {/* Optional: Custom MAIL FROM Domain */}
-                            {config?.aws?.sesRegion && (
-                              <div>
-                                <div className="flex items-center gap-2 mb-2">
-                                  <h4 className="text-xs font-semibold text-neutral-900">Custom MAIL FROM Domain</h4>
-                                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                                    OPTIONAL
-                                  </Badge>
-                                </div>
-                                <p className="text-xs text-neutral-600 mb-2">
-                                  Set up a custom MAIL FROM domain (plunk.{domain.domain}) to improve deliverability and
-                                  handle bounces/complaints.
-                                </p>
-
-                                <div className="overflow-x-auto">
-                                  <table className="w-full text-xs border-collapse">
-                                    <thead>
-                                      <tr className="border-b border-neutral-200">
-                                        <th className="text-left py-2 px-3 font-medium text-neutral-700 bg-neutral-50">
-                                          Type
-                                        </th>
-                                        <th className="text-left py-2 px-3 font-medium text-neutral-700 bg-neutral-50">
-                                          Name
-                                        </th>
-                                        <th className="text-left py-2 px-3 font-medium text-neutral-700 bg-neutral-50">
-                                          Value
-                                        </th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-neutral-200">
-                                      {/* MX Record (Bounce/Complaint Handling) */}
-                                      <tr className="hover:bg-neutral-50/50">
-                                        <td className="py-3 px-3">
-                                          <code className="text-xs font-medium text-neutral-900">MX</code>
-                                        </td>
-                                        <td className="py-3 px-3">
-                                          <div className="flex items-center gap-2">
-                                            <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              plunk.{domain.domain}
-                                            </code>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => handleCopyToken(`plunk.${domain.domain}`, 3000)}
-                                              className="shrink-0 h-6 w-6 p-0"
-                                            >
-                                              {copiedToken === `plunk.${domain.domain}-3000` ? (
-                                                <Check className="h-3 w-3 text-green-600" />
-                                              ) : (
-                                                <Copy className="h-3 w-3" />
-                                              )}
-                                            </Button>
-                                          </div>
-                                        </td>
-                                        <td className="py-3 px-3">
-                                          <div className="flex items-center gap-2">
-                                            <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              10 feedback-smtp.{config.aws.sesRegion}.amazonses.com
-                                            </code>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() =>
-                                                handleCopyToken(
-                                                  `10 feedback-smtp.${config.aws.sesRegion}.amazonses.com`,
-                                                  1000,
-                                                )
-                                              }
-                                              className="shrink-0 h-6 w-6 p-0"
-                                            >
-                                              {copiedToken ===
-                                              `10 feedback-smtp.${config.aws.sesRegion}.amazonses.com-1000` ? (
-                                                <Check className="h-3 w-3 text-green-600" />
-                                              ) : (
-                                                <Copy className="h-3 w-3" />
-                                              )}
-                                            </Button>
-                                          </div>
-                                        </td>
-                                      </tr>
-
-                                      {/* TXT Record (SPF) */}
-                                      <tr className="hover:bg-neutral-50/50">
-                                        <td className="py-3 px-3">
-                                          <code className="text-xs font-medium text-neutral-900">TXT</code>
-                                        </td>
-                                        <td className="py-3 px-3">
-                                          <div className="flex items-center gap-2">
-                                            <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              plunk.{domain.domain}
-                                            </code>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => handleCopyToken(`plunk.${domain.domain}`, 3001)}
-                                              className="shrink-0 h-6 w-6 p-0"
-                                            >
-                                              {copiedToken === `plunk.${domain.domain}-3001` ? (
-                                                <Check className="h-3 w-3 text-green-600" />
-                                              ) : (
-                                                <Copy className="h-3 w-3" />
-                                              )}
-                                            </Button>
-                                          </div>
-                                        </td>
-                                        <td className="py-3 px-3">
-                                          <div className="flex items-center gap-2">
-                                            <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              &quot;v=spf1 include:amazonses.com ~all&quot;
-                                            </code>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() =>
-                                                handleCopyToken('"v=spf1 include:amazonses.com ~all"', 1001)
-                                              }
-                                              className="shrink-0 h-6 w-6 p-0"
-                                            >
-                                              {copiedToken === '"v=spf1 include:amazonses.com ~all"-1001' ? (
-                                                <Check className="h-3 w-3 text-green-600" />
-                                              ) : (
-                                                <Copy className="h-3 w-3" />
-                                              )}
-                                            </Button>
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Optional: Inbound Email */}
-                            {config?.aws?.sesRegion && (
-                              <div>
-                                <div className="flex items-center gap-2 mb-2">
-                                  <h4 className="text-xs font-semibold text-neutral-900">Inbound Email</h4>
-                                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                                    OPTIONAL
-                                  </Badge>
-                                </div>
-                                <p className="text-xs text-neutral-600 mb-2">
-                                  Configure this MX record to receive emails at your domain.
-                                </p>
-
-                                <div className="overflow-x-auto">
-                                  <table className="w-full text-xs border-collapse">
-                                    <thead>
-                                      <tr className="border-b border-neutral-200">
-                                        <th className="text-left py-2 px-3 font-medium text-neutral-700 bg-neutral-50">
-                                          Type
-                                        </th>
-                                        <th className="text-left py-2 px-3 font-medium text-neutral-700 bg-neutral-50">
-                                          Name
-                                        </th>
-                                        <th className="text-left py-2 px-3 font-medium text-neutral-700 bg-neutral-50">
-                                          Value
-                                        </th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-neutral-200">
-                                      {/* Inbound MX Record */}
-                                      <tr className="hover:bg-neutral-50/50">
-                                        <td className="py-3 px-3">
-                                          <code className="text-xs font-medium text-neutral-900">MX</code>
-                                        </td>
-                                        <td className="py-3 px-3">
-                                          <div className="flex items-center gap-2">
-                                            <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              {domain.domain}
-                                            </code>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() => handleCopyToken(domain.domain, 3002)}
-                                              className="shrink-0 h-6 w-6 p-0"
-                                            >
-                                              {copiedToken === `${domain.domain}-3002` ? (
-                                                <Check className="h-3 w-3 text-green-600" />
-                                              ) : (
-                                                <Copy className="h-3 w-3" />
-                                              )}
-                                            </Button>
-                                          </div>
-                                        </td>
-                                        <td className="py-3 px-3">
-                                          <div className="flex items-center gap-2">
-                                            <code className="text-xs font-mono text-neutral-700 break-all flex-1">
-                                              10 inbound-smtp.{config.aws.sesRegion}.amazonaws.com
-                                            </code>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              onClick={() =>
-                                                handleCopyToken(
-                                                  `10 inbound-smtp.${config.aws.sesRegion}.amazonaws.com`,
-                                                  1002,
-                                                )
-                                              }
-                                              className="shrink-0 h-6 w-6 p-0"
-                                            >
-                                              {copiedToken ===
-                                              `10 inbound-smtp.${config.aws.sesRegion}.amazonaws.com-1002` ? (
-                                                <Check className="h-3 w-3 text-green-600" />
-                                              ) : (
-                                                <Copy className="h-3 w-3" />
-                                              )}
-                                            </Button>
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                            )}
 
                             <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-lg border border-blue-200 mt-3">
                               <div className="text-blue-600 mt-0.5">

@@ -1,6 +1,6 @@
 /**
  * Background Job: Domain Verification Checker
- * Checks domain verification status with AWS SES
+ * Checks domain verification status with Azure Communication Services
  *
  * This is processed by BullMQ workers (see domain-verification-processor.ts)
  * Scheduled to run every 5 minutes via repeatable jobs
@@ -14,7 +14,7 @@ import {DASHBOARD_URI, LANDING_URI} from '../app/constants.js';
 import {prisma} from '../database/prisma.js';
 import {redis} from '../database/redis.js';
 import {MembershipService} from '../services/MembershipService.js';
-import {disableFeedbackForwarding, getIdentities, verifyDomain} from '../services/SESService.js';
+import {getIdentities, verifyDomain} from '../services/AzureEmailService.js';
 import {Keys} from '../services/keys.js';
 
 /**
@@ -27,8 +27,8 @@ export async function checkDomainVerifications() {
     const count = await prisma.domain.count();
     signale.info(`[DOMAIN-VERIFICATION] Found ${count} domains to check`);
 
-    // Process domains in batches of 99 (AWS SES limit is 100)
-    for (let i = 0; i < count; i += 99) {
+    // Process domains in batches
+    for (let i = 0; i < count; i += 50) {
       const domains = await prisma.domain.findMany({
         select: {
           id: true,
@@ -40,14 +40,14 @@ export async function checkDomainVerifications() {
           },
         },
         skip: i,
-        take: 99,
+        take: 50,
       });
 
       if (domains.length === 0) {
         continue;
       }
 
-      // Get verification status from AWS SES
+      // Get verification status from Azure Communication Services
       const sesIdentities = await getIdentities(domains.map(d => d.domain));
 
       // Update each domain based on SES status
@@ -109,16 +109,9 @@ export async function checkDomainVerifications() {
           data: {verified: isVerified},
         });
 
-        // If domain was just verified, disable feedback forwarding
+        // If domain was just verified, send notifications
         if (!dbDomain.verified && isVerified) {
           signale.success(`[DOMAIN-VERIFICATION] Domain ${sesIdentity.domain} is now verified!`);
-
-          try {
-            await disableFeedbackForwarding(sesIdentity.domain);
-            signale.info(`[DOMAIN-VERIFICATION] Disabled feedback forwarding for ${sesIdentity.domain}`);
-          } catch (error) {
-            signale.error(`[DOMAIN-VERIFICATION] Error disabling feedback forwarding: ${error}`);
-          }
 
           // Send email notification about domain verified
           try {

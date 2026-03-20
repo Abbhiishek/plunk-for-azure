@@ -25,15 +25,19 @@ Set your subdomains here. The application automatically derives all internal and
 | `WIKI_DOMAIN` | Yes | Subdomain for the documentation site. | `docs.yourdomain.com` |
 | `USE_HTTPS` | No | Set to `true` when running behind a TLS-terminating reverse proxy. Used to construct URLs with the correct protocol. | `false` (default) |
 
-## AWS SES
+## Azure Communication Services
 
 | Variable | Required | Description | Example |
 |---|---|---|---|
-| `AWS_SES_REGION` | Yes | AWS region where SES is configured. | `us-east-1` |
-| `AWS_SES_ACCESS_KEY_ID` | Yes | AWS access key ID with SES send permissions. | `AKIA...` |
-| `AWS_SES_SECRET_ACCESS_KEY` | Yes | AWS secret access key for SES. | `wJalr...` |
-| `SES_CONFIGURATION_SET` | No | SES configuration set name used for open/click tracking. | `plunk-configuration-set` (default) |
-| `SES_CONFIGURATION_SET_NO_TRACKING` | No | A second SES configuration set without tracking. When set, projects can toggle email tracking on/off. If omitted, the tracking toggle is hidden. | `plunk-no-tracking-configuration-set` (default) |
+| `AZURE_COMMUNICATION_CONNECTION_STRING` | Yes | Connection string from Azure Portal > Communication Services > Keys. | `endpoint=https://...;accesskey=...` |
+| `AZURE_SUBSCRIPTION_ID` | Yes | Azure subscription ID for ARM API domain management. | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
+| `AZURE_RESOURCE_GROUP` | Yes | Azure resource group containing the Communication Service. | `my-resource-group` |
+| `AZURE_COMMUNICATION_SERVICE_NAME` | Yes | Name of the Azure Communication Service resource. | `my-comm-service` |
+| `AZURE_EMAIL_SERVICE_NAME` | Yes | Name of the Azure Email Service resource. | `my-email-service` |
+| `AZURE_TENANT_ID` | Yes | Azure AD tenant ID for service principal authentication. | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
+| `AZURE_CLIENT_ID` | Yes | Service principal client/application ID. | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
+| `AZURE_CLIENT_SECRET` | Yes | Service principal client secret. | `secret...` |
+| `TRACKING_TOGGLE_ENABLED` | No | When `true`, projects can toggle email open/click tracking on/off in settings. | `true` (default) |
 
 ## Storage (Azure Blob)
 
@@ -98,4 +102,4 @@ Plunk bundles a self-hosted [ntfy](https://ntfy.sh) server for internal system n
 | Variable | Required | Description | Default |
 |---|---|---|---|
 | `AUTO_PROJECT_DISABLE` | No | When `true`, projects are automatically suspended when bounce or complaint rate thresholds are exceeded. Set to `false` to manage project status manually. | `true` |
-| `EMAIL_RATE_LIMIT_PER_SECOND` | No | Override the email sending rate limit. If not set, Plunk automatically fetches the quota from your AWS SES account. | — |
+| `EMAIL_RATE_LIMIT_PER_SECOND` | No | Override the email sending rate limit (emails per second). Default: 14. | `14` |

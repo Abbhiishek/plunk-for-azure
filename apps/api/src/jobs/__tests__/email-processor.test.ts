@@ -165,13 +165,13 @@ describe('Email Processor', () => {
         where: {id: email.id},
         data: {
           status: EmailStatus.FAILED,
-          error: 'SES send failed: Invalid email address',
+          error: 'Email send failed: Invalid email address',
         },
       });
 
       const failed = await prisma.email.findUnique({where: {id: email.id}});
       expect(failed?.status).toBe(EmailStatus.FAILED);
-      expect(failed?.error).toContain('SES send failed');
+      expect(failed?.error).toContain('Email send failed');
     });
   });
 

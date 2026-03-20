@@ -78,12 +78,16 @@ jobs:
           LANDING_URI=http://localhost:4000
           WIKI_URI=http://localhost:1000
 
-          # AWS SES (mock values for tests)
-          AWS_SES_REGION=us-east-1
-          AWS_SES_ACCESS_KEY_ID=mock
-          AWS_SES_SECRET_ACCESS_KEY=mock
-          SES_CONFIGURATION_SET=test
-          SES_CONFIGURATION_SET_NO_TRACKING=test-no-tracking
+          # Azure Communication Services (mock values for tests)
+          AZURE_COMMUNICATION_CONNECTION_STRING=endpoint=https://mock.communication.azure.com/;accesskey=mock
+          AZURE_SUBSCRIPTION_ID=mock-subscription-id
+          AZURE_RESOURCE_GROUP=mock-resource-group
+          AZURE_COMMUNICATION_SERVICE_NAME=mock-comm-service
+          AZURE_EMAIL_SERVICE_NAME=mock-email-service
+          AZURE_TENANT_ID=mock-tenant-id
+          AZURE_CLIENT_ID=mock-client-id
+          AZURE_CLIENT_SECRET=mock-client-secret
+          TRACKING_TOGGLE_ENABLED=true
           EOF
 
       - name: Build shared packages
@@ -153,12 +157,16 @@ jobs:
           LANDING_URI=http://localhost:4000
           WIKI_URI=http://localhost:1000
 
-          # AWS SES (mock)
-          AWS_SES_REGION=us-east-1
-          AWS_SES_ACCESS_KEY_ID=mock
-          AWS_SES_SECRET_ACCESS_KEY=mock
-          SES_CONFIGURATION_SET=test
-          SES_CONFIGURATION_SET_NO_TRACKING=test
+          # Azure Communication Services (mock)
+          AZURE_COMMUNICATION_CONNECTION_STRING=endpoint=https://mock.communication.azure.com/;accesskey=mock
+          AZURE_SUBSCRIPTION_ID=mock-subscription-id
+          AZURE_RESOURCE_GROUP=mock-resource-group
+          AZURE_COMMUNICATION_SERVICE_NAME=mock-comm-service
+          AZURE_EMAIL_SERVICE_NAME=mock-email-service
+          AZURE_TENANT_ID=mock-tenant-id
+          AZURE_CLIENT_ID=mock-client-id
+          AZURE_CLIENT_SECRET=mock-client-secret
+          TRACKING_TOGGLE_ENABLED=true
           EOF
 
       - name: Build shared packages

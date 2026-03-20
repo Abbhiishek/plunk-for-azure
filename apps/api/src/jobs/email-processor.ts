@@ -8,12 +8,12 @@ import type {SendEmailJobData} from '@plunk/types';
 import {type Job, Worker} from 'bullmq';
 import signale from 'signale';
 
-import {DASHBOARD_URI, EMAIL_RATE_LIMIT_PER_SECOND} from '../app/constants.js';
+import {API_URI, DASHBOARD_URI, EMAIL_RATE_LIMIT_PER_SECOND} from '../app/constants.js';
 import {prisma} from '../database/prisma.js';
 import {EmailService} from '../services/EmailService.js';
 import {EventService} from '../services/EventService.js';
 import {emailQueue} from '../services/QueueService.js';
-import {sendRawEmail} from '../services/SESService.js';
+import {sendEmail} from '../services/AzureEmailService.js';
 
 /**
  * Determine the email sending rate limit (emails per second)
@@ -32,7 +32,7 @@ async function getEmailRateLimit(): Promise<number> {
 }
 
 export async function createEmailWorker() {
-  // Fetch the rate limit (from env, AWS, or default)
+  // Fetch the rate limit (from env or default)
   const rateLimit = await getEmailRateLimit();
   const worker = new Worker<SendEmailJobData>(
     emailQueue.name,
@@ -126,8 +126,39 @@ export async function createEmailWorker() {
         // Determine tracking based on project settings and email type
         const shouldTrack = EmailService.shouldTrackEmail(email.project.tracking, email.sourceType);
 
-        // Send via AWS SES
-        const result = await sendRawEmail({
+        // Inject tracking into HTML if tracking is enabled
+        let finalHtml = compiledHtml;
+        if (shouldTrack) {
+          // Inject open tracking pixel before </body>
+          const openPixel = `<img src="${API_URI}/track/open/${emailId}" width="1" height="1" style="display:none" alt="" />`;
+          if (finalHtml.includes('</body>')) {
+            finalHtml = finalHtml.replace('</body>', `${openPixel}</body>`);
+          } else {
+            finalHtml += openPixel;
+          }
+
+          // Rewrite links for click tracking (skip unsubscribe/manage/subscribe links)
+          finalHtml = finalHtml.replace(
+            /(<a\s[^>]*href=")([^"]+)(")/gi,
+            (_match, prefix, url, suffix) => {
+              // Skip tracking for internal management links
+              if (
+                url.includes('/unsubscribe/') ||
+                url.includes('/subscribe/') ||
+                url.includes('/manage/') ||
+                url.startsWith('#') ||
+                url.startsWith('mailto:')
+              ) {
+                return `${prefix}${url}${suffix}`;
+              }
+              const encodedUrl = Buffer.from(url).toString('base64');
+              return `${prefix}${API_URI}/track/click/${emailId}?url=${encodedUrl}${suffix}`;
+            },
+          );
+        }
+
+        // Send via Azure Communication Services
+        const result = await sendEmail({
           from: {
             name: fromName,
             email: fromEmail,
@@ -135,15 +166,14 @@ export async function createEmailWorker() {
           to: typeof recipient === 'string' ? [recipient] : [{name: recipient.name, email: recipient.email}],
           content: {
             subject: formattedEmail.subject,
-            html: compiledHtml,
+            html: finalHtml,
           },
           reply: email.replyTo || undefined,
           headers: publicHeaders,
-          tracking: shouldTrack,
           attachments: email.attachments as {filename: string; content: string; contentType: string}[] | null,
         });
 
-        // Mark as sent with SES message ID
+        // Mark as sent with ACS message ID
         await prisma.email.update({
           where: {id: emailId},
           data: {
